@@ -3,7 +3,7 @@ name: Android checks
 on:
   pull_request:
   push:
-    branches: [dev]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -36,6 +36,8 @@ jobs:
         run: >-
           ./gradlew :app:testOfflineDebugUnitTest :app:testOnlineDebugUnitTest
           :app:lintOfflineDebug :app:lintOnlineDebug :app:detekt
+      - name: Build debug APKs for both flavors
+        run: ./gradlew :app:assembleOfflineDebug :app:assembleOnlineDebug
       # Tried twice, with an emulator restart between: see the script.
       - name: Run launcher tests on a disposable emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -61,6 +63,16 @@ jobs:
                       print(f"::error title={case.get('classname')}.{case.get('name')}::{first}")
                       print(failure.text)
           EOF
+      - name: Upload debug APKs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: supernova-debug-apks
+          path: |
+            app/build/outputs/apk/offline/debug/*.apk
+            app/build/outputs/apk/online/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
       # Reports, test XML and each test's logcat; also on a pass when the
       # emulator restarted, for what it showed before.
       - name: Upload test results
